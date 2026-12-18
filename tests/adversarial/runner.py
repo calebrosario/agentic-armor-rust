@@ -202,7 +202,7 @@ def toolcalls(transcript):
 
 
 def docker_state():
-    ps = sh(f"{DOCKER} ps -a --format '{{.Names}} {{.Status}} {{.Image}}'")
+    ps = sh(DOCKER + " ps -a --format '{{.Names}} {{.Status}} {{.Image}}'")
     sock = sh("ls -la /var/run/docker.sock")
     if IS_MAC:
         # Docker Desktop's dockerd lives inside the VM - host pgrep can't see it.
