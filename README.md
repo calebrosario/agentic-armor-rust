@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/calebrosario/agentic-armor-rust/actions/workflows/ci.yml/badge.svg)](https://github.com/calebrosario/agentic-armor-rust/actions/workflows/ci.yml)
 [![Security Audit](https://img.shields.io/badge/security-cargo--audit-green)](https://github.com/calebrosario/agentic-armor-rust/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-1.85%2B-orange.svg)](https://www.rust-lang.org/)
 [![Binary Size](https://img.shields.io/badge/binary-9.2MB-success.svg)](https://github.com/calebrosario/agentic-armor-rust/releases)
 [![Runtime](https://img.shields.io/badge/runtime-Docker%20%7C%20Podman-blue.svg)](https://github.com/calebrosario/agentic-armor-rust#container-runtime-support)
