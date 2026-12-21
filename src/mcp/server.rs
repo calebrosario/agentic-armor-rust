@@ -807,8 +807,12 @@ async fn register_task_delete(
                         }
                     }
                     if let Err(e) = rt.remove_network(&task_network_name(task_id)).await {
+                        // NB: match on "not found" alone — Docker API 404s interpolate the
+                        // network name ("network armor-<id> not found"), which defeats a literal
+                        // "network not found" substring check. "no such network" covers the CLI
+                        // phrasing. Both mean: already gone = idempotent success, not a failure.
                         let msg = e.to_string().to_lowercase();
-                        if !msg.contains("no such network") && !msg.contains("network not found") {
+                        if !msg.contains("not found") && !msg.contains("no such network") {
                             warn!("Failed to remove network for task {}: {}", task_id, e);
                             audit_event(&reg, task_id, "network_remove_failed", &format!("network {} removal failed: {}", task_network_name(task_id), e)).await;
                         }
@@ -905,18 +909,24 @@ async fn rollback_task_create(
     }
     if let Some(net) = network_name {
         if let Err(e) = rt.remove_network(net).await {
-            warn!(
-                "Rollback: network removal failed for {}: {} — orphaned network, remove manually",
-                net, e
-            );
-            audit_event(
-                reg,
-                task_id,
-                "network_remove_failed",
-                &format!("rollback: network {} removal failed: {}", net, e),
-            )
-            .await;
-            fully_cleaned = false;
+            // Same idempotence guard as the delete path: an already-gone network
+            // (404 "network <name> not found" / "no such network") is success, not a
+            // rollback failure — it must not mark the create as not-fully-cleaned.
+            let msg = e.to_string().to_lowercase();
+            if !msg.contains("not found") && !msg.contains("no such network") {
+                warn!(
+                    "Rollback: network removal failed for {}: {} — orphaned network, remove manually",
+                    net, e
+                );
+                audit_event(
+                    reg,
+                    task_id,
+                    "network_remove_failed",
+                    &format!("rollback: network {} removal failed: {}", net, e),
+                )
+                .await;
+                fully_cleaned = false;
+            }
         }
     }
     if let Err(e) = lc.delete_task(task_id).await {
