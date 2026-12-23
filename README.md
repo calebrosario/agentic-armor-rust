@@ -197,8 +197,26 @@ Audit events carry a monotonic `seq` (stable ordering under same-second bursts, 
 ### Prerequisites
 
 - **Docker** or **Podman** (for sandbox containers — that's it)
+- `cargo` — only if building from source; a prebuilt binary at `target/release/agentic-armor` skips the build
 
-### Install for Humans
+### One Command (installs + verifies)
+
+```bash
+git clone https://github.com/calebrosario/agentic-armor-rust.git
+cd agentic-armor-rust
+./install.sh
+```
+
+`install.sh` does everything and **fails honestly** if any step breaks — no silent fallbacks:
+
+1. Builds the release binary (skipped when the existing binary is fresh)
+2. Builds the two sandbox images (`opencode-sandbox-base:latest`, `opencode-sandbox-developer:latest` — the uid-1001 recipes)
+3. Wires the OpenCode MCP config (`~/.config/opencode/opencode.json`) with the **`DATABASE_URL` pin** — daemon-spawned MCP servers resolve `sqlite:./` against the *daemon's* cwd, not the repo; the absolute pin eliminates that (cwd-sprawl incident, 2026-12)
+4. **Verifies with a live MCP round-trip** — create → exec → delete through the real server, recorded in the hash-chained audit trail. This doubles as the Docker start-wedge detector: image builds can succeed while container *starts* hang globally (incident 2026-12-22); a CLI probe misses that, the round-trip does not.
+
+Re-running `install.sh` is an idempotent upgrade. Remove with `./install.sh --uninstall` — it removes only the config entry; binary, images, and the audit DB are kept (the audit trail is never deleted by default). `--uninstall --purge` also removes the images.
+
+### Manual Install (fallback)
 
 **Step 1: Build the binary**
 
@@ -232,9 +250,9 @@ Paste this to any AI agent and it will set everything up:
 Set up agentic-armor-rust:
 1. Clone: git clone https://github.com/calebrosario/rust-mcp-sdk.git ~/Documents/sandbox/rust-mcp-sdk
 2. Clone: git clone https://github.com/calebrosario/agentic-armor-rust.git ~/Documents/sandbox/agentic-armor-rust
-3. Build: cd ~/Documents/sandbox/agentic-armor-rust && cargo build --release
-4. Test: ~/Documents/sandbox/agentic-armor-rust/target/release/agentic-armor (should start, create SQLite DB, connect to Docker)
-5. Add to ~/.config/opencode/opencode.json mcp section: {"agentic-armor": {"type":"local","command":["$HOME/Documents/sandbox/agentic-armor-rust/target/release/agentic-armor"],"enabled":true}}
+3. Run the installer: cd ~/Documents/sandbox/agentic-armor-rust && ./install.sh
+   (builds binary + images, writes the MCP config with the DATABASE_URL pin,
+    and verifies with a live create→exec→delete round-trip — must print "round-trip passed")
 ```
 
 ### Why No PostgreSQL?
