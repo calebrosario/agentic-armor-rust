@@ -38,6 +38,7 @@ if [[ "${1:-}" == "--uninstall" ]]; then
   python3 - "$CONFIG_FILE" "$MCP_KEY" <<'PY' || die "failed to remove MCP entry"
 import json, sys, os
 path, key = sys.argv[1], sys.argv[2]
+path = os.path.realpath(path)  # write THROUGH a symlink, never replace it
 c = json.load(open(path))
 mcp = c.setdefault("mcp", {})
 if key not in mcp:
@@ -83,11 +84,15 @@ for img in "${IMAGES[@]}"; do
 done
 ok "images ready: ${IMAGES[*]}"
 
+# A fresh checkout has no data/ and the server cannot create the directory itself.
+mkdir -p "$REPO_ROOT/data"
+
 # -------------------------------------------------------------------- config --
 mkdir -p "$CONFIG_DIR"
 python3 - "$CONFIG_FILE" "$MCP_KEY" "$BINARY" "$DB_PATH" <<'PY' || die "config surgery failed"
 import json, sys, os
 path, key, binary, db = sys.argv[1:5]
+path = os.path.realpath(path)  # write THROUGH a symlink, never replace it
 c = {}
 if os.path.exists(path):
     try: c = json.load(open(path))
@@ -106,6 +111,8 @@ os.replace(tmp, path)
 print("[armor] config written: " + path + " (mcp." + key + ", DB pinned)")
 PY
 ok "config wired: $CONFIG_FILE"
+
+mkdir -p "$REPO_ROOT/data"  # the server opens sqlite:<repo>/data/agentic_armor.db but never creates the directory
 
 # -------------------------------------------------------------- round-trip --
 # Drives the REAL MCP server over stdio: create → exec → delete, against the
