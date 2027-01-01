@@ -211,7 +211,7 @@ cd agentic-armor-rust
 
 1. Builds the release binary (skipped when the existing binary is fresh)
 2. Builds the two sandbox images (`opencode-sandbox-base:latest`, `opencode-sandbox-developer:latest` — the uid-1001 recipes)
-3. Wires the OpenCode MCP config (`~/.config/opencode/opencode.json`) with the **`DATABASE_URL` pin** — daemon-spawned MCP servers resolve `sqlite:./` against the *daemon's* cwd, not the repo; the absolute pin eliminates that (cwd-sprawl incident, 2026-12)
+3. Wires the OpenCode MCP config (`~/.config/opencode/opencode.json`; an existing symlink is written through, never replaced) with the **`DATABASE_URL` pin** — daemon-spawned MCP servers resolve `sqlite:./` against the *daemon's* cwd, not the repo; the absolute pin eliminates that (cwd-sprawl incident, 2026-12)
 4. **Verifies with a live MCP round-trip** — create → exec → delete through the real server, recorded in the hash-chained audit trail. This doubles as the Docker start-wedge detector: image builds can succeed while container *starts* hang globally (incident 2026-12-22); a CLI probe misses that, the round-trip does not.
 
 Re-running `install.sh` is an idempotent upgrade. Remove with `./install.sh --uninstall` — it removes only the config entry; binary, images, and the audit DB are kept (the audit trail is never deleted by default). `--uninstall --purge` also removes the images.
